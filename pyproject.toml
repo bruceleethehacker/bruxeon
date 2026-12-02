@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vaultx"
+version = "0.1.0"
+description = "Encrypt and decrypt any file or folder from the terminal or a desktop GUI. Argon2id, AES-256-GCM / ChaCha20-Poly1305, and hybrid post-quantum (X25519 + ML-KEM-768) public-key mode."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Veda Nishanth" }]
+keywords = ["encryption", "cli", "gui", "argon2", "post-quantum", "ml-kem", "aes-gcm", "chacha20"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Security :: Cryptography",
+    "Environment :: Console",
+]
+dependencies = [
+    # ML-KEM and Argon2id are built into cryptography; developed and tested against 50.0.1.
+    "cryptography>=50.0",
+    "typer>=0.12",
+    "rich>=13",
+]
+
+[project.optional-dependencies]
+gui = ["customtkinter>=5.2"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+vaultx = "vaultx.cli:main"
+
+[project.gui-scripts]
+vaultx-gui = "vaultx.gui:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vaultx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
