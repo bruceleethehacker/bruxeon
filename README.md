@@ -37,7 +37,7 @@ You never create or activate a virtual environment. Pick your system:
 <summary><b>🐧 Linux / 🍎 macOS</b></summary>
 
 ```bash
-git clone https://github.com/<your-username>/bruxeon && cd bruxeon
+git clone https://github.com/<bruceleethehacker>/bruxeon && cd bruxeon
 sh install.sh            # add --gui for the desktop app
 bruxeon --help
 ```
