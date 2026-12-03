@@ -49,7 +49,9 @@ bruxeon --help
 
 ```powershell
 git clone https://github.com/<your-username>/bruxeon; cd bruxeon
-.\install.ps1            # add -Gui for the desktop app
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # lets this window run the installer
+.\install.ps1 -Gui       # drop -Gui for the command line only
+# open a new PowerShell window, then:
 bruxeon --help
 ```
 
