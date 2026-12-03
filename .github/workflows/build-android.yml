@@ -1,0 +1,42 @@
+name: build-android
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      # The BRUXEON engine is read from its public repository at a fixed release tag.
+      - uses: actions/checkout@v4
+        with:
+          repository: bruceleethehacker/bruxeon
+          ref: v0.2.0
+          path: _engine
+
+      - name: Copy the engine into the app
+        run: cp -r _engine/src/bruxeon ./bruxeon
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+
+      - name: Install Buildozer
+        run: pip install --user buildozer "cython==0.29.36"
+
+      - name: Build the debug APK
+        run: ~/.local/bin/buildozer -v android debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bruxeon-android
+          path: bin/*.apk

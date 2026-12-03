@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+bin/
+.buildozer/
+bruxeon/
+_engine/
+.pytest_cache/
