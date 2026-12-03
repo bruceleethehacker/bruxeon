@@ -32,7 +32,9 @@ from .core import (
     KdfParams,
     UsageError,
     decrypt_path,
+    decrypt_text,
     encrypt_path,
+    encrypt_text,
     generate_keypair,
     load_private,
     load_public,
@@ -348,6 +350,145 @@ def info(file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)]):
     for key, value in data.items():
         table.add_row(key.replace("_", " "), str(value))
     console.print(table)
+
+
+# ------------------------------------------------------------------------ text
+text_app = typer.Typer(
+    no_args_is_help=True,
+    help="Encrypt and decrypt quotes, notes and messages as pasteable BRUXEON blocks.",
+)
+app.add_typer(text_app, name="text")
+
+
+def _read_input(file: Path | None) -> str:
+    if file is not None:
+        return file.read_text(encoding="utf-8")
+    if sys.stdin.isatty():
+        err.print(
+            "[dim]Type or paste your text, then press Ctrl-D (Ctrl-Z then Enter on Windows).[/dim]"
+        )
+    return sys.stdin.read()
+
+
+@text_app.command("encrypt")
+@_handle_errors
+def text_encrypt(
+    file: Annotated[
+        Path | None,
+        typer.Option(
+            "--file",
+            "-f",
+            help="Read the text from a file instead of stdin.",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+        ),
+    ] = None,
+    keyfile: Annotated[
+        Path | None,
+        typer.Option(
+            "--keyfile",
+            "-k",
+            help="Also require this keyfile.",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+        ),
+    ] = None,
+    recipient: Annotated[
+        Path | None,
+        typer.Option(
+            "--recipient",
+            "-r",
+            help="Recipient's .pub file (public-key mode).",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+        ),
+    ] = None,
+    password_stdin: Annotated[
+        bool, typer.Option("--password-stdin", help="Read the password from stdin (needs --file).")
+    ] = False,
+    cipher: CipherChoice = "aes-256-gcm",
+    kdf_memory_mib: Annotated[
+        int, typer.Option("--kdf-memory-mib", help="Argon2id memory cost in MiB.", min=8)
+    ] = 256,
+):
+    """Encrypt text from stdin (or --file) and print a BRUXEON message block."""
+    if password_stdin and file is None:
+        raise UsageError("--password-stdin needs --file, because stdin carries the text.")
+    text = _read_input(file)
+    if recipient is not None:
+        pub = load_public(recipient)
+        armored = encrypt_text(text, recipient=pub, cipher=cipher, kdf=_kdf(kdf_memory_mib))
+        err.print(f"[dim]Encrypted to key {pub.fingerprint()}[/dim]")
+    else:
+        password = _read_secret("Password", confirm=not password_stdin, from_stdin=password_stdin)
+        if not password and keyfile is None:
+            raise UsageError("Password cannot be empty.")
+        armored = encrypt_text(
+            text,
+            password=password or None,
+            keyfile=keyfile,
+            cipher=cipher,
+            kdf=_kdf(kdf_memory_mib),
+        )
+    sys.stdout.write(armored)
+
+
+@text_app.command("decrypt")
+@_handle_errors
+def text_decrypt(
+    file: Annotated[
+        Path | None,
+        typer.Option(
+            "--file",
+            "-f",
+            help="Read the message from a file instead of stdin.",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+        ),
+    ] = None,
+    keyfile: Annotated[
+        Path | None,
+        typer.Option(
+            "--keyfile",
+            "-k",
+            help="Keyfile used at encryption time.",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+        ),
+    ] = None,
+    identity: Annotated[
+        Path | None,
+        typer.Option(
+            "--identity",
+            "-i",
+            help="Your private .key file (public-key mode).",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+        ),
+    ] = None,
+    password_stdin: Annotated[
+        bool, typer.Option("--password-stdin", help="Read the password from stdin (needs --file).")
+    ] = False,
+):
+    """Decrypt a BRUXEON message block from stdin (or --file) and print the text."""
+    if password_stdin and file is None:
+        raise UsageError("--password-stdin needs --file, because stdin carries the message.")
+    armored = _read_input(file)
+    private = None
+    if identity is not None:
+        phrase = _read_secret("Private key passphrase", confirm=False, from_stdin=password_stdin)
+        private = load_private(identity, phrase)
+    password = None
+    if private is None:
+        password = _read_secret("Password", confirm=False, from_stdin=password_stdin)
+    text = decrypt_text(armored, password=password or None, keyfile=keyfile, identity=private)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
 
 # ------------------------------------------------------------------------ gui

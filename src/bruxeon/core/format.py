@@ -101,7 +101,8 @@ class Header:
             MAGIC, VERSION, self.mode, self.cipher, self.chunk_log2, self.nonce_prefix
         )
         if self.mode == MODE_PASSWORD:
-            assert self.kdf is not None
+            if self.kdf is None:
+                raise ValueError("password-mode header needs KDF settings")
             out += _PASSWORD.pack(
                 self.flags,
                 self.kdf.iterations,

@@ -26,7 +26,9 @@ from .core import (
     BruxeonError,
     Cancelled,
     decrypt_path,
+    decrypt_text,
     encrypt_path,
+    encrypt_text,
     generate_keypair,
     load_private,
     load_public,
@@ -38,6 +40,7 @@ from .core import (
 from .paths import mark_tour_seen, tour_seen
 
 PAD = 14
+DEFAULT_KDF = None  # None = engine default (Argon2id, 256 MiB)
 BG = "#0B0E1A"
 CARD = "#141A2E"
 CARD_HI = "#1F2742"
@@ -686,6 +689,127 @@ class KeysTab(ctk.CTkScrollableFrame):
             self.app.warn(str(e))
 
 
+class TextTab(ctk.CTkScrollableFrame):
+    """Encrypt or decrypt quotes and messages as pasteable BRUXEON blocks."""
+
+    def __init__(self, master, app: App) -> None:
+        super().__init__(master, fg_color=CARD, corner_radius=18)
+        self.app = app
+        self.columnconfigure(0, weight=1)
+        accent = ("#2EE6A6", "#5FF2C0")
+
+        section_title(self, "Quotes and messages", accent[0]).grid(
+            row=0, column=0, sticky="ew", padx=PAD, pady=(PAD, 2)
+        )
+        ctk.CTkLabel(
+            self,
+            text="Encrypt a quote, note or message into text you can paste anywhere.",
+            text_color=DIM,
+            anchor="w",
+            font=_font(13),
+        ).grid(row=1, column=0, sticky="ew", padx=PAD, pady=(0, PAD))
+
+        ctk.CTkLabel(self, text="Your text", anchor="w", font=_font(13)).grid(
+            row=2, column=0, sticky="ew", padx=PAD
+        )
+        self.plain = ctk.CTkTextbox(self, height=110, corner_radius=10, fg_color=BG, font=_font(14))
+        self.plain.grid(row=3, column=0, sticky="ew", padx=PAD, pady=(2, 8))
+        self.pw = SecretEntry(self, "Password")
+        self.pw.grid(row=4, column=0, sticky="ew", padx=PAD, pady=(0, 8))
+        self.pw2 = SecretEntry(self, "Confirm password")
+        self.pw2.grid(row=5, column=0, sticky="ew", padx=PAD, pady=(0, 8))
+        self.encrypt_btn = action_button(self, "Encrypt text", accent, self._encrypt)
+        self.encrypt_btn.grid(row=6, column=0, sticky="ew", padx=PAD, pady=(0, 8))
+
+        ctk.CTkLabel(self, text="Encrypted block", anchor="w", font=_font(13)).grid(
+            row=7, column=0, sticky="ew", padx=PAD
+        )
+        self.cipher_out = ctk.CTkTextbox(
+            self, height=110, corner_radius=10, fg_color=BG, font=_font(12)
+        )
+        self.cipher_out.grid(row=8, column=0, sticky="ew", padx=PAD, pady=(2, 4))
+        ctk.CTkButton(
+            self,
+            text="Copy block",
+            height=34,
+            corner_radius=10,
+            fg_color=CARD_HI,
+            hover_color=CARD_HOVER,
+            command=lambda: self._copy(self.cipher_out),
+        ).grid(row=9, column=0, sticky="e", padx=PAD, pady=(0, PAD))
+
+        section_title(self, "Open a message", accent[0]).grid(
+            row=10, column=0, sticky="ew", padx=PAD, pady=(PAD, 2)
+        )
+        self.armor_in = ctk.CTkTextbox(
+            self, height=110, corner_radius=10, fg_color=BG, font=_font(12)
+        )
+        self.armor_in.grid(row=11, column=0, sticky="ew", padx=PAD, pady=(2, 8))
+        self.open_pw = SecretEntry(self, "Password")
+        self.open_pw.grid(row=12, column=0, sticky="ew", padx=PAD, pady=(0, 8))
+        action_button(self, "Decrypt text", accent, self._decrypt).grid(
+            row=13, column=0, sticky="ew", padx=PAD, pady=(0, 8)
+        )
+        ctk.CTkLabel(self, text="Plain text", anchor="w", font=_font(13)).grid(
+            row=14, column=0, sticky="ew", padx=PAD
+        )
+        self.plain_out = ctk.CTkTextbox(
+            self, height=110, corner_radius=10, fg_color=BG, font=_font(14)
+        )
+        self.plain_out.grid(row=15, column=0, sticky="ew", padx=PAD, pady=(2, 4))
+        ctk.CTkButton(
+            self,
+            text="Copy text",
+            height=34,
+            corner_radius=10,
+            fg_color=CARD_HI,
+            hover_color=CARD_HOVER,
+            command=lambda: self._copy(self.plain_out),
+        ).grid(row=16, column=0, sticky="e", padx=PAD, pady=(0, PAD))
+
+    def _copy(self, box: ctk.CTkTextbox) -> None:
+        text = box.get("1.0", "end").strip()
+        if text:
+            self.app.clipboard_clear()
+            self.app.clipboard_append(text)
+            self.app.status.configure(text="Copied to clipboard", text_color=LIME)
+
+    def _encrypt(self) -> None:
+        text = self.plain.get("1.0", "end").strip("\n")
+        password, again = self.pw.get(), self.pw2.get()
+        if not text:
+            return self.app.warn("Type or paste the text to encrypt.")
+        if not password:
+            return self.app.warn("Enter a password.")
+        if password != again:
+            return self.app.warn("The two passwords do not match.")
+        try:
+            block = encrypt_text(text, password=password, kdf=DEFAULT_KDF)
+        except BruxeonError as e:
+            return self.app.warn(str(e))
+        self.cipher_out.delete("1.0", "end")
+        self.cipher_out.insert("1.0", block)
+        self.pw.clear()
+        self.pw2.clear()
+        self.app.status.configure(text="Text encrypted", text_color=LIME)
+
+    def _decrypt(self) -> None:
+        block = self.armor_in.get("1.0", "end")
+        password = self.open_pw.get()
+        if not block.strip():
+            return self.app.warn("Paste an encrypted BRUXEON block.")
+        if not password:
+            return self.app.warn("Enter the password.")
+        try:
+            text = decrypt_text(block, password=password)
+        except BruxeonError as e:
+            return self.app.warn(str(e))
+        self.plain_out.delete("1.0", "end")
+        self.plain_out.insert("1.0", text)
+        self.open_pw.clear()
+        self.app.status.configure(text="Text decrypted", text_color=LIME)
+
+
 # ------------------------------------------------------------------- first-run tour
 TOUR_STEPS: tuple[tuple[str, str, str], ...] = (
     (
@@ -903,14 +1027,15 @@ class App(ctk.CTk):
             text_color="#FFFFFF",
         )
         self.tabs.grid(row=1, column=0, sticky="nsew", padx=PAD, pady=(PAD, 0))
-        for name in ("Encrypt", "Decrypt", "Keys"):
+        for name in ("Encrypt", "Decrypt", "Keys", "Text"):
             tab = self.tabs.add(name)
             tab.columnconfigure(0, weight=1)
             tab.rowconfigure(0, weight=1)
         self.encrypt_tab = EncryptTab(self.tabs.tab("Encrypt"), self)
         self.decrypt_tab = DecryptTab(self.tabs.tab("Decrypt"), self)
         self.keys_tab = KeysTab(self.tabs.tab("Keys"), self)
-        for t in (self.encrypt_tab, self.decrypt_tab, self.keys_tab):
+        self.text_tab = TextTab(self.tabs.tab("Text"), self)
+        for t in (self.encrypt_tab, self.decrypt_tab, self.keys_tab, self.text_tab):
             t.grid(row=0, column=0, sticky="nsew", padx=4, pady=4)
 
         panel = ctk.CTkFrame(self, fg_color=CARD, corner_radius=18)
