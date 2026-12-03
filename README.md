@@ -37,7 +37,7 @@ You never create or activate a virtual environment. Pick your system:
 <summary><b>🐧 Linux / 🍎 macOS</b></summary>
 
 ```bash
-git clone https://github.com/bruceleethehacker/bruxeon.git && cd bruxeon
+git clone https://github.com/bruceleethehacker/bruxeon && cd bruxeon
 sh install.sh            # add --gui for the desktop app
 bruxeon --help
 ```
@@ -48,7 +48,7 @@ bruxeon --help
 <summary><b>🪟 Windows (PowerShell)</b></summary>
 
 ```powershell
-git clone https://github.com/<your-username>/bruxeon; cd bruxeon
+git clone https://github.com/bruceleethehacker/bruxeon; cd bruxeon
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # lets this window run the installer
 .\install.ps1 -Gui       # drop -Gui for the command line only
 # open a new PowerShell window, then:
