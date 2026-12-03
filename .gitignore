@@ -12,4 +12,4 @@ venv/
 
 # never commit real keys or encrypted test data
 *.key
-*.vx
+*.bxn

@@ -22,7 +22,7 @@ from typing import BinaryIO
 
 from cryptography.exceptions import InvalidTag
 
-from ..errors import AuthenticationError, Cancelled, FormatError, VaultxError
+from ..errors import AuthenticationError, BruxeonError, Cancelled, FormatError
 from .crypto import AEAD
 from .format import TAG_LEN, Header
 
@@ -127,7 +127,7 @@ class EncryptWriter:
 
     def _emit(self, plaintext: bytes, last: bool) -> None:
         if self._counter > MAX_COUNTER:
-            raise VaultxError("Input is too large for this chunk size.")
+            raise BruxeonError("Input is too large for this chunk size.")
         ct = self._aead.encrypt(_nonce(self._prefix, self._counter, last), plaintext, None)
         self._counter += 1
         self._sink.write(ct)

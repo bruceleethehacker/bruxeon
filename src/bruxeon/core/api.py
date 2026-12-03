@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import (
     X25519PublicKey,
 )
 
-from ..errors import FormatError, UsageError, VaultxError
+from ..errors import BruxeonError, FormatError, UsageError
 from .crypto import (
     argon2_derive,
     build_secret,
@@ -47,7 +47,7 @@ from .format import (
 from .keys import PrivateKey, PublicKey
 from .stream import DecryptReader, EncryptWriter, OpContext, ProgressFn
 
-EXTENSION = ".vx"
+EXTENSION = ".bxn"
 _IO_BLOCK = 1 << 20
 
 
@@ -170,7 +170,7 @@ def decrypt_path(
     progress: ProgressFn | None = None,
     cancel: threading.Event | None = None,
 ) -> Path:
-    """Decrypt a vaultx file. Returns the path of the restored file or folder.
+    """Decrypt a bruxeon file. Returns the path of the restored file or folder.
 
     Output is written to a temporary location and only moved into place after the
     whole file has been authenticated, so a failed or tampered decrypt leaves nothing.
@@ -240,8 +240,8 @@ def _derive_key(
 
 def _extract_dir(reader: DecryptReader, out: Path) -> None:
     if not hasattr(tarfile, "data_filter"):
-        raise VaultxError("This Python lacks safe tar extraction; upgrade to 3.11.4 or newer.")
-    tmp = Path(tempfile.mkdtemp(dir=out.parent, prefix=".vaultx-", suffix=".part"))
+        raise BruxeonError("This Python lacks safe tar extraction; upgrade to 3.11.4 or newer.")
+    tmp = Path(tempfile.mkdtemp(dir=out.parent, prefix=".bruxeon-", suffix=".part"))
     try:
         try:
             with tarfile.open(fileobj=reader, mode="r|") as tar:
@@ -407,7 +407,7 @@ def _write_tar(src: Path, writer: EncryptWriter) -> None:
 @contextlib.contextmanager
 def _atomic_file(dst: Path, force: bool) -> Iterator[tuple]:
     """Write to a private temp file beside ``dst``; rename into place only on success."""
-    fd, tmp_name = tempfile.mkstemp(dir=dst.parent, prefix=".vaultx-", suffix=".part")
+    fd, tmp_name = tempfile.mkstemp(dir=dst.parent, prefix=".bruxeon-", suffix=".part")
     f = os.fdopen(fd, "wb")
     try:
         yield f, Path(tmp_name)
@@ -433,7 +433,7 @@ def _verify_with_key(path: Path, key: bytes) -> None:
         while reader.read(_IO_BLOCK):
             pass
         if not reader.complete:  # pragma: no cover - defensive
-            raise VaultxError("Verification failed: output file is incomplete.")
+            raise BruxeonError("Verification failed: output file is incomplete.")
 
 
 def verify_file(src: str | Path, **credentials) -> None:

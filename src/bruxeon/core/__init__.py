@@ -1,11 +1,11 @@
-"""Public API of the vaultx engine (no printing, no prompts, no UI)."""
+"""Public API of the bruxeon engine (no printing, no prompts, no UI)."""
 
 from ..errors import (
     AuthenticationError,
+    BruxeonError,
     Cancelled,
     FormatError,
     UsageError,
-    VaultxError,
 )
 from .api import (
     EXTENSION,
@@ -30,13 +30,13 @@ __all__ = [
     "CIPHER_IDS",
     "EXTENSION",
     "AuthenticationError",
+    "BruxeonError",
     "Cancelled",
     "FormatError",
     "KdfParams",
     "PrivateKey",
     "PublicKey",
     "UsageError",
-    "VaultxError",
     "decrypt_path",
     "encrypt_path",
     "generate_keypair",

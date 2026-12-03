@@ -1,21 +1,21 @@
 """Exceptions. Every message here is written to be shown directly to the user."""
 
 
-class VaultxError(Exception):
+class BruxeonError(Exception):
     """Base class for all expected, user-facing errors."""
 
 
-class UsageError(VaultxError):
+class UsageError(BruxeonError):
     """The request itself is wrong (missing password, output exists, bad option...)."""
 
 
-class FormatError(VaultxError):
-    """The input is not a vaultx file, is truncated, or uses an unsupported version."""
+class FormatError(BruxeonError):
+    """The input is not a bruxeon file, is truncated, or uses an unsupported version."""
 
 
-class AuthenticationError(VaultxError):
+class AuthenticationError(BruxeonError):
     """Wrong password/key, or the file was modified or corrupted."""
 
 
-class Cancelled(VaultxError):
+class Cancelled(BruxeonError):
     """The operation was cancelled by the user."""
