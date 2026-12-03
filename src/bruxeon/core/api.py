@@ -209,7 +209,8 @@ def _derive_key(
     header: Header, password: str | None, keyfile: str | Path | None, identity: PrivateKey | None
 ) -> bytes:
     if header.mode == MODE_PASSWORD:
-        assert header.kdf is not None
+        if header.kdf is None:
+            raise FormatError("Corrupt header (missing key-derivation settings).")
         need_pw = bool(header.flags & FLAG_PASSWORD)
         need_kf = bool(header.flags & FLAG_KEYFILE)
         if need_pw and not password:
@@ -277,7 +278,8 @@ def read_info(path: str | Path) -> dict:
         "chunk_size": h.chunk_size,
     }
     if h.mode == MODE_PASSWORD:
-        assert h.kdf is not None
+        if h.kdf is None:
+            raise FormatError("Corrupt header (missing key-derivation settings).")
         info.update(
             mode="password",
             needs_password=bool(h.flags & FLAG_PASSWORD),

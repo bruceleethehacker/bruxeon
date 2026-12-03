@@ -96,6 +96,31 @@ Secrets are never passed as command-line arguments, so they never land in shell 
 
 ---
 
+## 💬 Text and quotes
+
+Encrypt a message, note or quote so it can be pasted into chat, email or a README:
+
+```bash
+bruxeon text encrypt -f quote.txt > message.asc     # asks for a password, prints a BRUXEON block
+bruxeon text decrypt -f message.asc                 # prints the original text
+bruxeon text encrypt -f quote.txt -r alice.pub      # encrypt to a public key instead
+```
+
+A block looks like this:
+
+```
+-----BEGIN BRUXEON MESSAGE-----
+QlJYAQEBEFd/nek1HUEBAwQABAAAqqW3KLKVcyESvLge7qrbgQAAAC/uSK37z2q4
+Wrhz/M069vCoWunxdKGKv3hH0vk/Tldt2bn8JvXcmFCAmwtKGyq6B1l7fBFHYsZF
+-----END BRUXEON MESSAGE-----
+```
+
+- Same engine as files: the same header, Argon2id key derivation and AEAD cipher
+- Tolerant when reading: quote markers (`> `), surrounding text and line breaks are ignored, so a block copied out of a chat still opens
+- Messages are limited to 16 MiB; use `bruxeon encrypt` for larger content
+
+---
+
 ## 🖥️ Desktop app
 
 ```bash
@@ -103,13 +128,30 @@ bruxeon-gui        # or: bruxeon gui
 ```
 
 - **Animated header** with a colour-cycling title and a flowing gradient rule
-- **Encrypt, Decrypt and Keys** tabs with drag-and-pick file selection and live feedback
+- **Encrypt, Decrypt, Keys and Text** tabs with drag-and-pick file selection and live feedback
+- **Text** tab: type or paste a message or quote, encrypt it to a block you can post anywhere, and open a block by pasting it back in
 - **Smart decrypt**: the moment you pick a `.bxn` file, it tells you what you need to open it
 - **Cancel** any job at any time; a failed or tampered file leaves nothing behind
 - **First-run tour**: a six-step walkthrough the first time you open the app
 - **Replay tour** any time from the footer
 
 <p align="center"><img src="assets/gui-main.png" alt="BRUXEON desktop app" width="640"></p>
+
+---
+
+## ⚖️ How BRUXEON compares
+
+BRUXEON is new and has not been independently audited. The tools below have much longer track records. The point of BRUXEON is one open-source tool with one file format, shared by the CLI and the GUI.
+
+| Tool | Typically used for | What BRUXEON offers in one tool |
+|---|---|---|
+| [age](https://age-encryption.org) | Small, scriptable file encryption | A desktop app, text and quote blocks, and hybrid post-quantum keys as the default public-key mode |
+| [GnuPG](https://gnupg.org) | OpenPGP signing and encryption, keyservers, email | Password and public-key modes for any file or folder, with no keyserver or web of trust needed |
+| [VeraCrypt](https://veracrypt.fr) | Encrypted disk containers that mount as drives | Single-file encryption you can send to someone, without a container |
+| [Cryptomator](https://cryptomator.org) | Encrypted cloud folders that mount as drives | Works offline on any file, with no vault or cloud service |
+| [7-Zip](https://7-zip.org) | Password-protected archives | Public-key encryption, post-quantum keys and text blocks |
+
+Check each project's current documentation before relying on a comparison, because these tools change. Choose the tool whose track record fits your threat model.
 
 ---
 
@@ -150,6 +192,7 @@ Every primitive comes from [`cryptography`](https://cryptography.io) (OpenSSL-ba
 - **Visible metadata:** an observer can see that a file is BRUXEON-encrypted, which cipher and KDF settings it uses, and roughly how big the content is. The name and type stay hidden.
 - **`--shred` is best-effort.** It cannot reach SSD spare areas, journals, snapshots, backups or cloud-synced copies. Full-disk encryption is the real protection.
 - **Lose the passphrase or private key and the data is gone.** There is no recovery and no backdoor, by design.
+- **Text needs care.** An encrypted block is safe to post publicly, but the plaintext you type in the Text tab stays on screen and may remain in clipboard history until you clear it.
 
 ---
 
@@ -161,13 +204,15 @@ ruff check . && pytest                       # engine and CLI tests
 BRUXEON_GUI_TEST=1 xvfb-run -a pytest tests/test_gui.py   # drives the real GUI (Linux)
 ```
 
+To build `BRUXEON.exe` and `BRUXEON-GUI.exe`, push a `v*` tag or run the **build-windows** workflow in GitHub Actions. The build runs on a Windows runner, so it cannot be produced on Linux. The executables are attached as workflow artifacts.
+
 The suite covers round trips across sizes, formats and both ciphers, keyfiles, wrong credentials, bit-flips in every region, truncation, appended data, chunk reordering, hostile folder archives (`../` and absolute paths), oversized KDF settings in forged headers, overwrite protection, cancellation, the post-quantum mode, the banner and the first-run tour.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] Standalone **Windows `.exe`** and Linux/macOS binaries
+- [ ] **Windows `.exe`**: build workflow included (`.github/workflows/build-windows.yml`); first run pending
 - [ ] **Android `.apk`**
 - [ ] Sender signatures (ML-DSA-65 + Ed25519)
 - [ ] Multiple recipients per file

@@ -131,3 +131,27 @@ def test_tour_skip_marks_seen(app):
     app.open_tour()
     app._tour._close()
     assert tour_seen()
+
+
+def test_text_tab_round_trip_survives_chat_quoting(app, monkeypatch):
+    monkeypatch.setattr(g, "DEFAULT_KDF", FAST)
+    tt = app.text_tab
+    quote = "Stay hungry, stay foolish."
+    tt.plain.insert("1.0", quote)
+    tt.pw.entry.insert(0, PW)
+    tt.pw2.entry.insert(0, PW)
+    tt.encrypt_btn.invoke()
+    block = tt.cipher_out.get("1.0", "end")
+    assert "BEGIN BRUXEON MESSAGE" in block
+    assert tt.pw.get() == "" and tt.pw2.get() == ""  # secrets cleared after success
+
+    # a block copied out of a chat, with every line prefixed by "> ", must still open
+    tt.armor_in.insert("1.0", "\n".join("> " + line for line in block.splitlines()))
+    tt.open_pw.entry.insert(0, "WRONG")
+    tt._decrypt()
+    assert tt.plain_out.get("1.0", "end").strip() == ""
+
+    tt.open_pw.clear()
+    tt.open_pw.entry.insert(0, PW)
+    tt._decrypt()
+    assert tt.plain_out.get("1.0", "end").strip() == quote

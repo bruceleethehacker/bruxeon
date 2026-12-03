@@ -25,6 +25,7 @@ from .keys import (
     save_private,
     save_public,
 )
+from .text import decrypt_text, encrypt_text, is_message
 
 __all__ = [
     "CIPHER_IDS",
@@ -38,8 +39,11 @@ __all__ = [
     "PublicKey",
     "UsageError",
     "decrypt_path",
+    "decrypt_text",
     "encrypt_path",
+    "encrypt_text",
     "generate_keypair",
+    "is_message",
     "load_private",
     "load_public",
     "read_info",
