@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import queue
+import sys
 import threading
 import tkinter as tk
 from collections.abc import Callable
@@ -322,7 +323,40 @@ def section_title(master, text: str, color: str) -> ctk.CTkLabel:
 
 
 # ------------------------------------------------------------------------- tabs
-class EncryptTab(ctk.CTkScrollableFrame):
+# customtkinter scrolls on Windows with int(event.delta / 6). A mouse notch (delta 120) moves 20 px,
+# but precision trackpads send small deltas that round down to 0, so they never scroll.
+# ScrollFrame accumulates the fractional movement, so trackpads and mouse wheels both scroll.
+_PX_PER_NOTCH = 20
+
+
+def _precise_wheel() -> bool:
+    return sys.platform.startswith("win")
+
+
+class ScrollFrame(ctk.CTkScrollableFrame):
+    """A scrollable tab body that also responds to trackpad gestures on Windows."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        self._wheel_carry = 0.0
+        super().__init__(*args, **kwargs)
+
+    def _mouse_wheel_all(self, event) -> None:
+        if not _precise_wheel() or not self._check_if_valid_scroll(event.widget):
+            return super()._mouse_wheel_all(event)
+        self._wheel_carry += -event.delta * _PX_PER_NOTCH / 120
+        steps = int(self._wheel_carry)
+        if steps == 0:
+            return
+        self._wheel_carry -= steps
+        canvas = self._parent_canvas
+        if getattr(self, "_shift_pressed", False):
+            if canvas.xview() != (0.0, 1.0):
+                canvas.xview("scroll", steps, "units")
+        elif canvas.yview() != (0.0, 1.0):
+            canvas.yview("scroll", steps, "units")
+
+
+class EncryptTab(ScrollFrame):
     def __init__(self, master, app: App) -> None:
         super().__init__(master, fg_color=CARD, corner_radius=18)
         self.app = app
@@ -491,7 +525,7 @@ class EncryptTab(ctk.CTkScrollableFrame):
         self.app.start_job(job, on_success=lambda: (self.pw.clear(), self.pw2.clear()))
 
 
-class DecryptTab(ctk.CTkScrollableFrame):
+class DecryptTab(ScrollFrame):
     def __init__(self, master, app: App) -> None:
         super().__init__(master, fg_color=CARD, corner_radius=18)
         self.app = app
@@ -609,7 +643,7 @@ class DecryptTab(ctk.CTkScrollableFrame):
         self.app.start_job(job, on_success=lambda: (self.pw.clear(), self.phrase.clear()))
 
 
-class KeysTab(ctk.CTkScrollableFrame):
+class KeysTab(ScrollFrame):
     def __init__(self, master, app: App) -> None:
         super().__init__(master, fg_color=CARD, corner_radius=18)
         self.app = app
@@ -689,7 +723,7 @@ class KeysTab(ctk.CTkScrollableFrame):
             self.app.warn(str(e))
 
 
-class TextTab(ctk.CTkScrollableFrame):
+class TextTab(ScrollFrame):
     """Encrypt or decrypt quotes and messages as pasteable BRUXEON blocks."""
 
     def __init__(self, master, app: App) -> None:

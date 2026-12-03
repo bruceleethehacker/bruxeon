@@ -155,3 +155,29 @@ def test_text_tab_round_trip_survives_chat_quoting(app, monkeypatch):
     tt.open_pw.entry.insert(0, PW)
     tt._decrypt()
     assert tt.plain_out.get("1.0", "end").strip() == quote
+
+
+def test_trackpad_small_wheel_deltas_scroll_the_tab(app, monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(g, "_precise_wheel", lambda: True)  # exercise the Windows path on any OS
+    app.geometry("840x380")
+    for _ in range(5):
+        app.update()
+    tab = app.encrypt_tab
+    assert isinstance(tab, g.ScrollFrame)
+    canvas = tab._parent_canvas
+    assert canvas.yview() != (0.0, 1.0)  # the tab is taller than the window
+    before = canvas.yview()[0]
+
+    trackpad = SimpleNamespace(widget=canvas, delta=-1, num=None)  # tiny delta, far below one notch
+    for _ in range(120):  # 120 * 1/120 notch = one mouse notch = 20 px
+        tab._mouse_wheel_all(trackpad)
+    app.update()
+    assert canvas.yview()[0] > before
+
+    trackpad.delta = 1  # scroll back up with the same tiny steps
+    for _ in range(120):
+        tab._mouse_wheel_all(trackpad)
+    app.update()
+    assert canvas.yview()[0] == pytest.approx(before, abs=1e-6)
