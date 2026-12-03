@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from vaultx.core import (
+from bruxeon.core import (
     AuthenticationError,
     Cancelled,
     FormatError,
@@ -28,9 +28,9 @@ from vaultx.core import (
     shred_path,
     verify_file,
 )
-from vaultx.core.api import _new_header_and_key, _safe_name
-from vaultx.core.crypto import make_aead
-from vaultx.core.stream import EncryptWriter
+from bruxeon.core.api import _new_header_and_key, _safe_name
+from bruxeon.core.crypto import make_aead
+from bruxeon.core.stream import EncryptWriter
 
 CHUNK_LOG2 = 12  # 4 KiB chunks so small files exercise multi-chunk logic
 CHUNK = 1 << CHUNK_LOG2
@@ -181,7 +181,7 @@ def _craft_dir_file(tmp_path: Path, members: list[tuple[str, bytes]], fast_kdf) 
     header, key = _new_header_and_key(
         cipher_id=1, chunk_log2=CHUNK_LOG2, password=PW, keyfile=None, recipient=None, kdf=fast_kdf
     )
-    out = tmp_path / "evil.vx"
+    out = tmp_path / "evil.bxn"
     with open(out, "wb") as f:
         w = EncryptWriter(f, make_aead(1, key), header, {"v": 1, "name": "evil", "kind": "dir"})
         with tarfile.open(fileobj=w, mode="w|") as tar:
@@ -201,7 +201,7 @@ def test_malicious_tar_path_traversal_is_blocked(tmp_path, fast_kdf):
         decrypt_path(out, password=PW)
     assert not (tmp_path / "escaped.txt").exists()
     assert not (work / "evil").exists()
-    assert [p.name for p in work.iterdir()] == ["evil.vx"]  # no temp leftovers
+    assert [p.name for p in work.iterdir()] == ["evil.bxn"]  # no temp leftovers
 
 
 def test_malicious_tar_absolute_path_stays_inside(tmp_path, fast_kdf):
@@ -224,7 +224,7 @@ def test_wrong_password_leaves_nothing_behind(tmp_path, fast_kdf):
     src.unlink()
     with pytest.raises(AuthenticationError):
         decrypt_path(out, password="wrong")
-    assert [p.name for p in tmp_path.iterdir()] == ["s.txt.vx"]
+    assert [p.name for p in tmp_path.iterdir()] == ["s.txt.bxn"]
 
 
 # --------------------------------------------------------------- tamper checks
@@ -299,7 +299,7 @@ def test_chunk_reordering_is_detected(encrypted, tmp_path):
     _expect_rejected(encrypted, tmp_path)
 
 
-def test_not_a_vaultx_file(tmp_path):
+def test_not_a_bruxeon_file(tmp_path):
     p = tmp_path / "plain.txt"
     p.write_text("hello world, this is not encrypted at all" * 3)
     with pytest.raises(FormatError):
@@ -355,7 +355,7 @@ def test_output_inside_encrypted_folder_rejected(tmp_path, fast_kdf):
     root.mkdir()
     (root / "a").write_text("a")
     with pytest.raises(UsageError, match="inside the folder"):
-        enc(root, fast_kdf, dst=root / "out.vx")
+        enc(root, fast_kdf, dst=root / "out.bxn")
 
 
 def test_argument_validation(tmp_path, fast_kdf):
@@ -394,7 +394,7 @@ def test_stored_name_with_traversal_cannot_escape(tmp_path, fast_kdf):
     )
     work = tmp_path / "work"
     work.mkdir()
-    out = work / "x.vx"
+    out = work / "x.bxn"
     with open(out, "wb") as f:
         w = EncryptWriter(
             f, make_aead(1, key), header, {"name": "../../escape.txt", "kind": "file"}
@@ -453,8 +453,8 @@ def test_key_files_roundtrip_and_permissions(keypair, fast_kdf):
     priv, pub_path, key_path = keypair
     assert load_public(pub_path) == priv.public()
     assert load_private(key_path, "key passphrase") == priv
-    assert pub_path.read_text().startswith("-----BEGIN VAULTX PUBLIC KEY-----")
-    assert "BEGIN VAULTX ENCRYPTED PRIVATE KEY" in key_path.read_text()
+    assert pub_path.read_text().startswith("-----BEGIN BRUXEON PUBLIC KEY-----")
+    assert "BEGIN BRUXEON ENCRYPTED PRIVATE KEY" in key_path.read_text()
     if sys.platform != "win32":
         assert (key_path.stat().st_mode & 0o777) == 0o600
     with pytest.raises(AuthenticationError):

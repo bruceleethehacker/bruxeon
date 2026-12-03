@@ -1,4 +1,4 @@
-"""Command-line interface: ``vaultx encrypt | decrypt | keygen | fingerprint | info | gui``.
+"""Command-line interface: ``bruxeon encrypt | decrypt | keygen | fingerprint | info | gui``.
 
 Secrets are never accepted as command-line arguments (they would leak into shell
 history and the process list). Passwords are prompted for, or read from stdin.
@@ -6,6 +6,7 @@ history and the process list). Passwords are prompted for, or read from stdin.
 
 import functools
 import getpass
+import os
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -22,13 +23,14 @@ from rich.progress import (
 )
 from rich.table import Table
 
-from . import __version__
+from . import __author__, __version__
+from .banner import show_banner
 from .core import (
     CIPHER_IDS,
     EXTENSION,
+    BruxeonError,
     KdfParams,
     UsageError,
-    VaultxError,
     decrypt_path,
     encrypt_path,
     generate_keypair,
@@ -43,8 +45,8 @@ from .core import (
 app = typer.Typer(
     add_completion=False,
     no_args_is_help=True,
-    help="Encrypt and decrypt any file or folder. Argon2id + AES-256-GCM / ChaCha20-Poly1305, "
-    "with optional hybrid post-quantum public-key mode.",
+    help=f"BRUXEON {__version__} by {__author__}: encrypt and decrypt any file or folder. "
+    "Argon2id + AES-256-GCM / ChaCha20-Poly1305, with optional hybrid post-quantum keys.",
 )
 console = Console()
 err = Console(stderr=True)
@@ -63,7 +65,7 @@ def _handle_errors(fn):
         except UsageError as e:
             err.print(f"[red]error:[/red] {e}")
             raise typer.Exit(2) from None
-        except VaultxError as e:
+        except BruxeonError as e:
             err.print(f"[red]error:[/red] {e}")
             raise typer.Exit(1) from None
         except KeyboardInterrupt:
@@ -75,7 +77,7 @@ def _handle_errors(fn):
 
 def _version_callback(value: bool):
     if value:
-        console.print(f"vaultx {__version__}")
+        console.print(f"bruxeon {__version__}")
         raise typer.Exit()
 
 
@@ -166,7 +168,7 @@ def encrypt(
     ] = False,
     force: Annotated[bool, typer.Option("--force", help="Overwrite existing output.")] = False,
 ):
-    """Encrypt files or folders (output: NAME.vx)."""
+    """Encrypt files or folders (output: NAME.bxn)."""
     if output is not None and len(paths) != 1:
         raise UsageError("--output can only be used with a single input.")
     if keyfile_only and keyfile is None:
@@ -355,13 +357,19 @@ def gui():
     try:
         from .gui import main as gui_main
     except ImportError:
-        err.print('[red]error:[/red] the GUI needs extra packages: pip install "vaultx\\[gui]"')
+        err.print('[red]error:[/red] the GUI needs extra packages: pip install "bruxeon\\[gui]"')
         raise typer.Exit(1) from None
     gui_main()
 
 
 def main() -> None:
-    app()
+    argv = sys.argv[1:]
+    if "--no-banner" in argv:
+        argv.remove("--no-banner")
+        os.environ["BRUXEON_NO_BANNER"] = "1"
+    if "--version" not in argv:
+        show_banner()
+    app(args=argv, prog_name="bruxeon")
 
 
 if __name__ == "__main__":

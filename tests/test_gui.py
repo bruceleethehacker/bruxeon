@@ -1,8 +1,8 @@
-"""End-to-end GUI test driving the real widgets.
+"""End-to-end GUI tests driving the real widgets.
 
-Opt-in (needs tkinter, customtkinter and a display, e.g. ``xvfb-run -a pytest``)::
+Opt-in (needs tkinter, customtkinter and a display)::
 
-    VAULTX_GUI_TEST=1 xvfb-run -a pytest tests/test_gui.py
+    BRUXEON_GUI_TEST=1 xvfb-run -a pytest tests/test_gui.py
 """
 
 import hashlib
@@ -13,28 +13,31 @@ from unittest import mock
 
 import pytest
 
-if not os.environ.get("VAULTX_GUI_TEST"):
-    pytest.skip("set VAULTX_GUI_TEST=1 to run GUI tests", allow_module_level=True)
+if not os.environ.get("BRUXEON_GUI_TEST"):
+    pytest.skip("set BRUXEON_GUI_TEST=1 to run GUI tests", allow_module_level=True)
 
 pytest.importorskip("tkinter")
 pytest.importorskip("customtkinter")
 
-import vaultx.gui as g
-from vaultx.core import KdfParams
+import bruxeon.gui as g
+from bruxeon.core import KdfParams
+from bruxeon.paths import tour_seen
 
 FAST = KdfParams(1, 1, 8 * 1024)
 PW = "a very long test passphrase"
 
 
 @pytest.fixture
-def app(monkeypatch):
+def app(monkeypatch, tmp_path):
+    monkeypatch.setenv("BRUXEON_NO_TOUR", "1")  # keep the first-run tour out of the way
+    monkeypatch.setenv("BRUXEON_CONFIG_DIR", str(tmp_path / "config"))
     real_enc, real_save = g.encrypt_path, g.save_private
     monkeypatch.setattr(g, "encrypt_path", lambda *a, **k: real_enc(*a, kdf=FAST, **k))
     monkeypatch.setattr(g, "save_private", lambda *a, **k: real_save(*a, kdf=FAST, **k))
     monkeypatch.setattr(g.messagebox, "askyesno", lambda *a, **k: True)
     monkeypatch.setattr(g.messagebox, "showwarning", lambda *a, **k: None)
     a = g.App()
-    a.geometry("760x600")
+    a.geometry("840x600")
     a.update()
     yield a
     a.destroy()
@@ -61,12 +64,12 @@ def test_password_and_public_key_flows(app, tmp_path):
     enc.pw.entry.insert(0, PW)
     enc.pw2.entry.insert(0, PW)
     enc.button.invoke()
-    assert pump(app, lambda: not app._busy and (tmp_path / "holiday.mp4.vx").exists())
-    assert enc.pw.get() == ""  # secrets cleared after success
+    assert pump(app, lambda: not app._busy and (tmp_path / "holiday.mp4.bxn").exists())
+    assert enc.pw.get() == ""  # secrets are cleared after success
 
     # decrypt: wrong password first, then the right one
     f.unlink()
-    dec.src.set_paths([tmp_path / "holiday.mp4.vx"])
+    dec.src.set_paths([tmp_path / "holiday.mp4.bxn"])
     assert "password" in dec.hint.cget("text")
     dec.pw.entry.insert(0, "WRONG")
     dec.button.invoke()
@@ -91,19 +94,40 @@ def test_password_and_public_key_flows(app, tmp_path):
     enc.recipient.set_paths([tmp_path / "bob.pub"])
     assert "Fingerprint" in enc.fp_label.cget("text")
     enc.button.invoke()
-    # holiday.mp4.vx already exists from the password run, so the GUI must refuse to overwrite it
+    # holiday.mp4.bxn already exists from the password run, so the GUI must refuse to overwrite it
     assert pump(app, lambda: not app._busy and "already exists" in app.log.get("1.0", "end"))
 
-    # use a fresh name so the public-key encryption goes through
+    # a fresh name lets the public-key encryption go through
     f.rename(tmp_path / "renamed.mp4")
     enc.src.set_paths([tmp_path / "renamed.mp4"])
     enc.button.invoke()
-    assert pump(app, lambda: not app._busy and (tmp_path / "renamed.mp4.vx").exists())
+    assert pump(app, lambda: not app._busy and (tmp_path / "renamed.mp4.bxn").exists())
     (tmp_path / "renamed.mp4").unlink()
-    dec.src.set_paths([tmp_path / "renamed.mp4.vx"])
+    dec.src.set_paths([tmp_path / "renamed.mp4.bxn"])
     assert "private key" in dec.hint.cget("text")
     dec.identity.set_paths([tmp_path / "bob.key"])
     dec.phrase.entry.insert(0, "key passphrase")
     dec.button.invoke()
     assert pump(app, lambda: not app._busy and (tmp_path / "renamed.mp4").exists())
     assert hashlib.sha256(Path(tmp_path / "renamed.mp4").read_bytes()).hexdigest() == want
+
+
+def test_tour_walks_through_and_is_remembered(app, monkeypatch):
+    monkeypatch.delenv("BRUXEON_NO_TOUR", raising=False)
+    assert not tour_seen()
+    app.open_tour()
+    tour = app._tour
+    assert tour is not None
+    assert tour._index == 0
+    for _ in range(len(g.TOUR_STEPS) - 1):
+        tour._next()
+    assert tour._index == len(g.TOUR_STEPS) - 1
+    tour._next()  # "Finish"
+    assert tour_seen()
+    assert not tour.winfo_exists()
+
+
+def test_tour_skip_marks_seen(app):
+    app.open_tour()
+    app._tour._close()
+    assert tour_seen()

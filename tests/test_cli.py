@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from vaultx import __version__
-from vaultx.cli import app
+from bruxeon import __version__
+from bruxeon.cli import app
 
 runner = CliRunner()
 FAST = ["--kdf-memory-mib", "8"]
@@ -37,7 +37,7 @@ def test_encrypt_decrypt_password(tmp_path):
     want = sha(f)
     r = run(["encrypt", str(f), "--password-stdin", *FAST], input=PW)
     assert r.exit_code == 0, r.output
-    enc = tmp_path / "video.mp4.vx"
+    enc = tmp_path / "video.mp4.bxn"
     assert enc.exists()
     f.unlink()
     r = run(["decrypt", str(enc), "--password-stdin"], input=PW)
@@ -50,7 +50,7 @@ def test_wrong_password_exit_code_and_message(tmp_path):
     f.write_text("hi")
     run(["encrypt", str(f), "--password-stdin", *FAST], input=PW)
     f.unlink()
-    r = run(["decrypt", str(tmp_path / "a.txt.vx"), "--password-stdin"], input="nope\n")
+    r = run(["decrypt", str(tmp_path / "a.txt.bxn"), "--password-stdin"], input="nope\n")
     assert r.exit_code == 1
     assert "Wrong password" in r.output
     assert "Traceback" not in r.output
@@ -62,13 +62,13 @@ def test_multiple_files_and_output_flag_rules(tmp_path):
     a.write_text("A")
     b.write_text("B")
     r = run(
-        ["encrypt", str(a), str(b), "-o", str(tmp_path / "x.vx"), "--password-stdin", *FAST],
+        ["encrypt", str(a), str(b), "-o", str(tmp_path / "x.bxn"), "--password-stdin", *FAST],
         input=PW,
     )
     assert r.exit_code == 2 and "single input" in r.output
     r = run(["encrypt", str(a), str(b), "--password-stdin", *FAST], input=PW)
     assert r.exit_code == 0, r.output
-    assert (tmp_path / "a.txt.vx").exists() and (tmp_path / "b.txt.vx").exists()
+    assert (tmp_path / "a.txt.bxn").exists() and (tmp_path / "b.txt.bxn").exists()
 
 
 def test_no_overwrite_without_force(tmp_path):
@@ -89,7 +89,7 @@ def test_folder_roundtrip(tmp_path):
     import shutil
 
     shutil.rmtree(d)
-    r = run(["decrypt", str(tmp_path / "proj.vx"), "--password-stdin"], input=PW)
+    r = run(["decrypt", str(tmp_path / "proj.bxn"), "--password-stdin"], input=PW)
     assert r.exit_code == 0, r.output
     assert (d / "sub" / "x.txt").read_text() == "deep"
 
@@ -102,9 +102,9 @@ def test_keyfile_only(tmp_path):
     r = run(["encrypt", str(f), "-k", str(kf), "--keyfile-only", *FAST])
     assert r.exit_code == 0, r.output
     f.unlink()
-    r = run(["decrypt", str(tmp_path / "s.txt.vx")])  # no keyfile given
+    r = run(["decrypt", str(tmp_path / "s.txt.bxn")])  # no keyfile given
     assert r.exit_code == 2 and "keyfile" in r.output
-    r = run(["decrypt", str(tmp_path / "s.txt.vx"), "-k", str(kf)])
+    r = run(["decrypt", str(tmp_path / "s.txt.bxn"), "-k", str(kf)])
     assert r.exit_code == 0 and f.read_text() == "s"
 
 
@@ -128,16 +128,17 @@ def test_public_key_flow(tmp_path):
     f.unlink()
 
     # Missing identity
-    r = run(["decrypt", str(tmp_path / "doc.pdf.vx")])
+    r = run(["decrypt", str(tmp_path / "doc.pdf.bxn")])
     assert r.exit_code == 2 and "-i" in r.output
     # Wrong passphrase
     r = run(
-        ["decrypt", str(tmp_path / "doc.pdf.vx"), "-i", str(key), "--password-stdin"], input="bad\n"
+        ["decrypt", str(tmp_path / "doc.pdf.bxn"), "-i", str(key), "--password-stdin"],
+        input="bad\n",
     )
     assert r.exit_code == 1 and "passphrase" in r.output
     # Correct
     r = run(
-        ["decrypt", str(tmp_path / "doc.pdf.vx"), "-i", str(key), "--password-stdin"],
+        ["decrypt", str(tmp_path / "doc.pdf.bxn"), "-i", str(key), "--password-stdin"],
         input="alice passphrase\n",
     )
     assert r.exit_code == 0, r.output
@@ -149,8 +150,8 @@ def test_shred_flag_removes_original_only_after_verified_encrypt(tmp_path):
     f.write_text("top secret")
     r = run(["encrypt", str(f), "--shred", "--password-stdin", *FAST], input=PW)
     assert r.exit_code == 0, r.output
-    assert not f.exists() and (tmp_path / "secret.txt.vx").exists()
-    r = run(["decrypt", str(tmp_path / "secret.txt.vx"), "--password-stdin"], input=PW)
+    assert not f.exists() and (tmp_path / "secret.txt.bxn").exists()
+    r = run(["decrypt", str(tmp_path / "secret.txt.bxn"), "--password-stdin"], input=PW)
     assert r.exit_code == 0 and f.read_text() == "top secret"
 
 
@@ -158,16 +159,16 @@ def test_info_shows_header_without_secrets(tmp_path):
     f = tmp_path / "i.txt"
     f.write_text("x")
     run(["encrypt", str(f), "--password-stdin", "--cipher", "chacha20-poly1305", *FAST], input=PW)
-    r = run(["info", str(tmp_path / "i.txt.vx")])
+    r = run(["info", str(tmp_path / "i.txt.bxn")])
     assert r.exit_code == 0
     assert "chacha20-poly1305" in r.output and "Argon2id" in r.output and "password" in r.output
 
 
-def test_not_a_vaultx_file_is_friendly(tmp_path):
+def test_not_a_bruxeon_file_is_friendly(tmp_path):
     f = tmp_path / "plain.txt"
     f.write_text("this is just text, definitely not encrypted data at all")
     r = run(["decrypt", str(f), "--password-stdin"], input=PW)
-    assert r.exit_code == 1 and "Not a vaultx file" in r.output
+    assert r.exit_code == 1 and "Not a bruxeon file" in r.output
 
 
 @pytest.mark.parametrize("bad", [["encrypt", "--password-stdin"], ["decrypt"]])

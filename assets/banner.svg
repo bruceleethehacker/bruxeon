@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="230" viewBox="0 0 900 230" role="img" aria-label="BRUXEON - Encrypt anything. Trust nothing.">
+  <defs>
+    <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="-900" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#00E5FF"/>
+      <stop offset="0.25" stop-color="#7C4DFF"/>
+      <stop offset="0.5" stop-color="#FF2E88"/>
+      <stop offset="0.75" stop-color="#FF9F1C"/>
+      <stop offset="1" stop-color="#B6FF3B"/>
+      <animate attributeName="x1" values="-900;900" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0;1800" dur="6s" repeatCount="indefinite"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="900" height="230" rx="18" fill="#0B0E1A"/>
+  <rect x="1" y="1" width="898" height="228" rx="17" fill="none" stroke="#1F2742" stroke-width="2"/>
+
+  <!-- twinkling particles -->
+  <g fill="#7C4DFF">
+    <circle cx="90" cy="60" r="2"><animate attributeName="opacity" values="0.1;1;0.1" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="180" cy="170" r="2.5"><animate attributeName="opacity" values="1;0.1;1" dur="3s" repeatCount="indefinite"/></circle>
+    <circle cx="720" cy="48" r="2"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.8s" repeatCount="indefinite"/></circle>
+    <circle cx="810" cy="150" r="3"><animate attributeName="opacity" values="1;0.15;1" dur="2.8s" repeatCount="indefinite"/></circle>
+    <circle cx="630" cy="190" r="2"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.1s" repeatCount="indefinite"/></circle>
+  </g>
+
+  <text x="450" y="128" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"
+        font-size="86" font-weight="800" letter-spacing="10" fill="url(#sheen)" filter="url(#glow)">BRUXEON</text>
+
+  <text x="450" y="166" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"
+        font-size="18" letter-spacing="6" fill="#8B93B0" opacity="0">
+    ENCRYPT ANYTHING  |  TRUST NOTHING
+    <animate attributeName="opacity" values="0;1" begin="0.6s" dur="1s" fill="freeze"/>
+  </text>
+
+  <rect x="150" y="192" width="600" height="4" rx="2" fill="url(#sheen)"/>
+
+  <text x="450" y="218" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"
+        font-size="12" letter-spacing="2" fill="#B6FF3B" opacity="0">
+    by Veda Nishanth  ·  AES-256-GCM  ·  Argon2id  ·  ML-KEM-768
+    <animate attributeName="opacity" values="0;1" begin="1.2s" dur="1s" fill="freeze"/>
+  </text>
+</svg>

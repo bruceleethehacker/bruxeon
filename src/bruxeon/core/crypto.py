@@ -34,7 +34,7 @@ def keyfile_digest(path: str | Path) -> bytes:
 def build_secret(password: str | None, kf_digest: bytes | None) -> bytes:
     """Combine password and/or keyfile into one fixed-size secret (unambiguous encoding)."""
     pw = password_bytes(password) if password else b""
-    h = hashlib.blake2b(digest_size=64, person=b"vaultx-secret")
+    h = hashlib.blake2b(digest_size=64, person=b"bruxeon-secret")
     h.update(len(pw).to_bytes(8, "big"))
     h.update(pw)
     kf = kf_digest or b""
@@ -59,7 +59,7 @@ def payload_key(master: bytes, header_raw: bytes) -> bytes:
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
-        info=b"vaultx/v1/payload" + header_raw,
+        info=b"bruxeon/v1/payload" + header_raw,
     ).derive(master)
 
 
@@ -80,7 +80,7 @@ def hybrid_master(
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
-        info=b"vaultx/v1/hybrid" + eph_pub + kem_ct + recipient_x25519 + recipient_mlkem,
+        info=b"bruxeon/v1/hybrid" + eph_pub + kem_ct + recipient_x25519 + recipient_mlkem,
     ).derive(ss_x25519 + ss_mlkem)
 
 

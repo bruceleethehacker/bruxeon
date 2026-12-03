@@ -2,7 +2,7 @@
 
 Layout (all integers big-endian)::
 
-    common   14 bytes   magic "VXF" | version | mode | cipher | chunk_log2 | nonce_prefix(7)
+    common   14 bytes   magic "BRX" | version | mode | cipher | chunk_log2 | nonce_prefix(7)
     mode 1   23 bytes   flags | argon2 iterations | lanes | memory KiB (u32) | salt(16)
     mode 2   1120 bytes ephemeral X25519 public key(32) | ML-KEM-768 ciphertext(1088)
 
@@ -18,7 +18,7 @@ from typing import BinaryIO
 
 from ..errors import FormatError, UsageError
 
-MAGIC = b"VXF"
+MAGIC = b"BRX"
 VERSION = 1
 
 MODE_PASSWORD = 1
@@ -119,10 +119,10 @@ class Header:
         raw = _read_exact(fp, _COMMON.size)
         magic, version, mode, cipher, chunk_log2, prefix = _COMMON.unpack(raw)
         if magic != MAGIC:
-            raise FormatError("Not a vaultx file (bad magic bytes).")
+            raise FormatError("Not a bruxeon file (bad magic bytes).")
         if version != VERSION:
             raise FormatError(
-                f"Unsupported vaultx format version {version}; please upgrade vaultx."
+                f"Unsupported bruxeon format version {version}; please upgrade bruxeon."
             )
         if cipher not in CIPHER_LABELS:
             raise FormatError(f"Unknown cipher id {cipher}.")
@@ -149,5 +149,5 @@ class Header:
 def _read_exact(fp: BinaryIO, n: int) -> bytes:
     data = fp.read(n)
     if len(data) != n:
-        raise FormatError("File is truncated or is not a vaultx file.")
+        raise FormatError("File is truncated or is not a bruxeon file.")
     return data
