@@ -1,132 +1,162 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="BRUXEON: Encrypt anything. Trust nothing." width="900">
+<img src="assets/logo.png" alt="BRUXEON logo" width="180"/>
 
-**Lock any file or folder away, from the terminal or a colourful desktop app.**
-Photos · videos · PDFs · audio · archives · source code. Every format, one tool.
+# B R U X E O N
 
-[![Python](https://img.shields.io/badge/python-3.11%2B-7C4DFF?style=for-the-badge&logo=python&logoColor=white)](#-quick-start)
-[![License: MIT](https://img.shields.io/badge/license-MIT-00E5FF?style=for-the-badge)](LICENSE)
-[![Post-quantum](https://img.shields.io/badge/crypto-post--quantum%20ready-FF2E88?style=for-the-badge)](#-how-it-works)
-[![CI](https://img.shields.io/github/actions/workflow/status/bruceleethehacker/bruxeon/ci.yml?branch=main&style=for-the-badge&label=tests&logo=github)](https://github.com/bruceleethehacker/bruxeon/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/bruceleethehacker/bruxeon?style=for-the-badge&color=7C4DFF)](https://github.com/bruceleethehacker/bruxeon/releases/latest)
+### `encrypt anything // trust nothing`
 
-[**Quick start**](#-quick-start) · [**Command line**](#-command-line) · [**Desktop app**](#-desktop-app) · [**How it works**](#-how-it-works) · [**Security notes**](#-security-notes)
+<sub><code>OPERATOR: VEDA NISHANTH // CLASSIFICATION: OPEN SOURCE // STATUS: ACTIVE</code></sub>
+
+<br/>
+
+<a href="https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.1.0"><img src="https://img.shields.io/badge/App-Android%20·%20Windows%20·%20Linux-04060b?style=for-the-badge&logo=android&logoColor=39ff88&labelColor=04060b" alt="App downloads"/></a>
+<a href="#-deploy-the-cli"><img src="https://img.shields.io/badge/CLI-no%20python%20needed-04060b?style=for-the-badge&logo=gnubash&logoColor=22d3ee&labelColor=04060b" alt="CLI"/></a>
+<a href="#-under-the-hood"><img src="https://img.shields.io/badge/Crypto-post--quantum-04060b?style=for-the-badge&logo=letsencrypt&logoColor=a855f7&labelColor=04060b" alt="Post-quantum"/></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-04060b?style=for-the-badge&logo=opensourceinitiative&logoColor=ffbd2e&labelColor=04060b" alt="MIT"/></a>
+<a href="https://github.com/bruceleethehacker/bruxeon/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/bruceleethehacker/bruxeon/ci.yml?branch=main&style=for-the-badge&label=tests&logo=github&labelColor=04060b&color=39ff88" alt="Tests"/></a>
 
 </div>
 
 ---
 
-## ✨ Why BRUXEON?
+## 🛰️ `> mission_brief`
 
-| | |
-|:--|:--|
-| 🔐 **Strong by default** | Argon2id password hardening, then AES-256-GCM or ChaCha20-Poly1305 |
-| 🧬 **Post-quantum ready** | Hybrid X25519 + ML-KEM-768 (NIST FIPS 203) public-key mode |
-| 📦 **Any format** | Works on raw bytes, so every file type and whole folders are supported |
-| 🛡️ **Tamper-evident** | Any change, truncation or reordering is detected; no partial output is kept |
-| 💻 **CLI + GUI** | One engine behind a scriptable terminal tool and an animated desktop app |
-| 🚀 **No venv needed** | One installer command puts `bruxeon` on your PATH |
+**BRUXEON locks your files, folders and messages so only the right person can open them.** It runs entirely on your own device: no account, no cloud, no server ever sees your data, your password or your keys.
+
+Pick a file. Set a password (or encrypt it to someone's public key). You get a sealed `.bxn` file you can store anywhere or send to anyone. Change a single byte of it and BRUXEON refuses to open it.
+
+```yaml
+what_it_does:   lock files, whole folders and text messages
+where_it_runs:  terminal (CLI) · Android · Windows · Linux
+who_sees_data:  nobody, everything stays on your device
+crypto:         Argon2id · AES-256-GCM / ChaCha20-Poly1305 · X25519 + ML-KEM-768
+one_format:     a .bxn made on your phone opens in the CLI, and the other way round
+mission:        "your data is yours, prove it mathematically"
+```
 
 ---
 
-## 🚀 Quick start
+## 🧬 `> how_it_works` (the 30-second version)
 
-One command installs a single standalone `bruxeon` executable. **No Python, no pip, no virtual environment.**
-
-<details open>
-<summary><b>🐧 Linux / 🍎 macOS (Apple Silicon)</b></summary>
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/bruceleethehacker/bruxeon/main/install.sh | sh
-bruxeon --help
+```mermaid
+flowchart LR
+    A["📄 Your file<br/>or message"] --> B["🔑 Password, keyfile<br/>or recipient key"]
+    B --> C["🧠 Key hardening<br/>Argon2id / X25519 + ML-KEM"]
+    C --> D["🧱 Chunked encryption<br/>AES-256-GCM or ChaCha20"]
+    D --> E[("🔒 Sealed .bxn")]
+    E -->|"any tampering"| F["⛔ Refused"]
+    E -->|"right key"| G["✅ Original restored"]
 ```
 
-</details>
-
-<details>
-<summary><b>🪟 Windows (PowerShell)</b></summary>
-
-```powershell
-irm https://raw.githubusercontent.com/bruceleethehacker/bruxeon/main/install.ps1 | iex
-# open a new terminal, then:
-bruxeon --help
-```
-
-</details>
-
-The installers download the right binary for your system from the [latest release](https://github.com/bruceleethehacker/bruxeon/releases/latest), verify its SHA-256 checksum, and put it on your PATH. You can also download the file by hand from the releases page.
-
-<details>
-<summary><b>From source (Intel Macs, other platforms, contributors)</b></summary>
-
-```bash
-pipx install git+https://github.com/bruceleethehacker/bruxeon          # CLI
-pipx install "bruxeon[gui] @ git+https://github.com/bruceleethehacker/bruxeon"   # CLI + Python desktop app
-```
-
-</details>
+1. **Your secret becomes a key.** Passwords are stretched with Argon2id so guessing is slow and expensive. Public-key mode mixes classical X25519 with post-quantum ML-KEM-768, so it stays safe even against future quantum computers.
+2. **Your data is sealed in chunks.** Large files stream through in 1 MiB pieces, each one authenticated, so reordering, cutting or editing anything is detected.
+3. **Nothing half-done is left behind.** Output only appears once the whole file checks out. The original name and type are hidden inside the sealed file.
 
 ---
 
-## 📱 Cross-platform app downloads
+## 📱 `> deploy_the_app`
 
-The BRUXEON app encrypts files, folders and text on your device and uses the same `.bxn` format as the CLI. No server sees your files, passwords or keys. Get these packages from the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0).
+Grab your build from the **[latest app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.1.0)**. Same `.bxn` format as the CLI, works offline.
 
-### Android — install the APK
+<table>
+<tr>
+<td width="33%" valign="top">
 
-1. Open the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0) and download **`BRUXEON-app-v…-Android.apk`**.
-2. Open the downloaded APK. If Android asks, allow your browser or file manager to **install unknown apps**, then install BRUXEON.
-3. The app is bundled for offline use. Play Protect or Android may warn about apps installed outside Google Play; verify that the APK came from this repository's Releases page.
+### 🤖 Android
+1. Download **`BRUXEON-app-v…-Android.apk`**
+2. Open it and allow **install unknown apps** for your browser or file manager
+3. Install and launch
 
-### Windows — install the EXE
+<sub>Android may warn about apps installed outside Google Play. Only install the APK from this repo's Releases page.</sub>
 
-1. Open the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0) and download **`BRUXEON-app-v…-Windows-Setup.exe`**.
-2. Run the installer and choose the installation folder and shortcuts.
-3. Until the app is code-signed, Windows SmartScreen may show **Windows protected your PC**. Check the publisher and source carefully; choose **More info → Run anyway** only if you downloaded the installer here.
+</td>
+<td width="33%" valign="top">
 
-### Linux — install the AppImage
+### 🪟 Windows
+1. Download **`BRUXEON-app-v…-Windows-Setup.exe`**
+2. Run the installer, pick a folder and shortcuts
+3. Launch BRUXEON from the Start menu
 
-1. Open the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0) and download **`BRUXEON-app-v…-Linux.AppImage`**.
-2. Make it executable and run it:
+<sub>Until the installer is code-signed, SmartScreen may show <b>More info → Run anyway</b>.</sub>
+
+</td>
+<td width="33%" valign="top">
+
+### 🐧 Linux
+1. Download **`BRUXEON-app-v…-Linux.AppImage`**
+2. Make it executable and run:
 
 ```bash
 chmod +x BRUXEON-app-v*-Linux.AppImage
 ./BRUXEON-app-v*-Linux.AppImage
 ```
 
-AppImage is self-contained and needs no system installation. The package targets x86_64 Linux.
+<sub>Self-contained, x86_64, no install needed.</sub>
+
+</td>
+</tr>
+</table>
+
+**Inside the app:** Encrypt · Decrypt · Text (encrypt *and* decrypt messages) · Keys · a first-launch tour that shows you around.
 
 ---
 
-## 💻 Command line
+## ⌨️ `> deploy_the_cli`
+
+One command installs a single `bruxeon` executable. **No Python, no pip, no virtual environment.**
 
 ```bash
-bruxeon encrypt holiday.mp4                # passphrase prompt  ->  holiday.mp4.bxn
-bruxeon decrypt holiday.mp4.bxn            # restores holiday.mp4 with its original name
-bruxeon encrypt Documents/ -k my.keyfile   # a folder, with a second factor
-bruxeon info holiday.mp4.bxn               # read the public header, no secrets needed
+# Linux / macOS (Apple Silicon)
+curl -fsSL https://raw.githubusercontent.com/bruceleethehacker/bruxeon/main/install.sh | sh
+```
 
-bruxeon keygen alice                       # alice.pub (share it) + alice.key (keep secret)
-bruxeon encrypt report.pdf -r alice.pub    # encrypt TO Alice: anyone can do this
-bruxeon decrypt report.pdf.bxn -i alice.key  # only Alice can do this
+```powershell
+# Windows (PowerShell), then open a new terminal
+irm https://raw.githubusercontent.com/bruceleethehacker/bruxeon/main/install.ps1 | iex
+```
 
-bruxeon encrypt secret.txt --shred         # verified encryption, then wipe the original
-bruxeon gui                                # open the desktop app
+The installer grabs the right binary from the [latest CLI release](https://github.com/bruceleethehacker/bruxeon/releases/latest), verifies its SHA-256 checksum and puts it on your PATH.
+
+<details>
+<summary><b>From source (Intel Macs, contributors)</b></summary>
+
+```bash
+pipx install git+https://github.com/bruceleethehacker/bruxeon                    # CLI
+pipx install "bruxeon[gui] @ git+https://github.com/bruceleethehacker/bruxeon"    # CLI + Python desktop app
+```
+
+</details>
+
+### Field commands
+
+```bash
+bruxeon encrypt holiday.mp4                  # password prompt  ->  holiday.mp4.bxn
+bruxeon decrypt holiday.mp4.bxn              # restores holiday.mp4
+bruxeon encrypt Documents/ -k my.keyfile     # a whole folder, with a second factor
+bruxeon info holiday.mp4.bxn                 # read the public header, no secrets needed
+
+bruxeon keygen alice                         # alice.pub (share) + alice.key (keep secret)
+bruxeon encrypt report.pdf -r alice.pub      # anyone can encrypt TO Alice
+bruxeon decrypt report.pdf.bxn -i alice.key  # only Alice can open it
+
+bruxeon text encrypt -f quote.txt > msg.asc  # a message block you can paste anywhere
+bruxeon text decrypt -f msg.asc              # back to plain text
 ```
 
 <details>
-<summary><b>More options</b></summary>
+<summary><b>More flags</b></summary>
 
 | Flag | What it does |
 |:--|:--|
 | `--cipher chacha20-poly1305` | Pick the cipher (default `aes-256-gcm`) |
 | `--keyfile-only` | Use a keyfile instead of a password |
 | `--verify` | Re-read and authenticate the output before finishing |
+| `--shred` | Verified encryption, then best-effort wipe of the original |
 | `--kdf-memory-mib N` | Argon2id memory cost (default 256 MiB) |
 | `-o OUTPUT`, `--force` | Choose the output path, or overwrite |
 | `--password-stdin` | Read the secret from stdin, for scripts |
-| `--no-banner` | Hide the startup banner (or set `BRUXEON_NO_BANNER=1`) |
+| `--no-banner` | Hide the startup banner (or `BRUXEON_NO_BANNER=1`) |
 
 Secrets are never passed as command-line arguments, so they never land in shell history.
 
@@ -134,134 +164,90 @@ Secrets are never passed as command-line arguments, so they never land in shell 
 
 ---
 
-## 💬 Text and quotes
-
-Encrypt a message, note or quote so it can be pasted into chat, email or a README:
-
-```bash
-bruxeon text encrypt -f quote.txt > message.asc     # asks for a password, prints a BRUXEON block
-bruxeon text decrypt -f message.asc                 # prints the original text
-bruxeon text encrypt -f quote.txt -r alice.pub      # encrypt to a public key instead
-```
-
-A block looks like this:
-
-```
------BEGIN BRUXEON MESSAGE-----
-QlJYAQEBEFd/nek1HUEBAwQABAAAqqW3KLKVcyESvLge7qrbgQAAAC/uSK37z2q4
-Wrhz/M069vCoWunxdKGKv3hH0vk/Tldt2bn8JvXcmFCAmwtKGyq6B1l7fBFHYsZF
------END BRUXEON MESSAGE-----
-```
-
-- Same engine as files: the same header, Argon2id key derivation and AEAD cipher
-- Tolerant when reading: quote markers (`> `), surrounding text and line breaks are ignored, so a block copied out of a chat still opens
-- Messages are limited to 16 MiB; use `bruxeon encrypt` for larger content
-
----
-
-## 🖥️ Desktop app
-
-```bash
-bruxeon-gui        # or: bruxeon gui
-```
-
-- **Animated header** with a colour-cycling title and a flowing gradient rule
-- **Encrypt, Decrypt, Keys and Text** tabs with drag-and-pick file selection and live feedback
-- **Text** tab: type or paste a message or quote, encrypt it to a block you can post anywhere, and open a block by pasting it back in
-- **Smart decrypt**: the moment you pick a `.bxn` file, it tells you what you need to open it
-- **Cancel** any job at any time; a failed or tampered file leaves nothing behind
-- **First-run tour**: a six-step walkthrough the first time you open the app
-- **Replay tour** any time from the footer
-
-<p align="center"><img src="assets/gui-main.png" alt="BRUXEON desktop app" width="640"></p>
-
----
-
-## ⚖️ How BRUXEON compares
-
-BRUXEON is new and has not been independently audited. The tools below have much longer track records. The point of BRUXEON is one open-source tool with one file format, shared by the CLI and the GUI.
-
-| Tool | Typically used for | What BRUXEON offers in one tool |
-|---|---|---|
-| [age](https://age-encryption.org) | Small, scriptable file encryption | A desktop app, text and quote blocks, and hybrid post-quantum keys as the default public-key mode |
-| [GnuPG](https://gnupg.org) | OpenPGP signing and encryption, keyservers, email | Password and public-key modes for any file or folder, with no keyserver or web of trust needed |
-| [VeraCrypt](https://veracrypt.fr) | Encrypted disk containers that mount as drives | Single-file encryption you can send to someone, without a container |
-| [Cryptomator](https://cryptomator.org) | Encrypted cloud folders that mount as drives | Works offline on any file, with no vault or cloud service |
-| [7-Zip](https://7-zip.org) | Password-protected archives | Public-key encryption, post-quantum keys and text blocks |
-
-Check each project's current documentation before relying on a comparison, because these tools change. Choose the tool whose track record fits your threat model.
-
----
-
-## 🧠 How it works
-
-```mermaid
-flowchart LR
-    PW["🔑 Password"] -->|Argon2id + random salt| MK["Master key"]
-    KF["🗝️ Keyfile"] -->|BLAKE2b digest| MK
-    PUB["👥 Recipient .pub"] -->|"X25519 + ML-KEM-768"| MK
-    MK -->|"HKDF over the exact header"| FK["File key"]
-    FK --> CH["🧱 1 MiB chunks<br/>AES-256-GCM or ChaCha20"]
-    CH --> OUT[("📄 .bxn file")]
-```
+## 🔬 `> under_the_hood`
 
 | Layer | Choice |
 |:--|:--|
-| Password to key | Argon2id, t=3, 256 MiB, p=4 (stored in the header so it can be raised later) |
+| Password → key | Argon2id, t=3, 256 MiB, p=4 (stored in the header, can be raised later) |
 | Bulk encryption | AES-256-GCM (default) or ChaCha20-Poly1305 |
 | Streaming | STREAM construction: random prefix + chunk counter + last-chunk flag |
-| Header binding | The exact header bytes feed the key derivation, so editing the header breaks decryption |
-| Public-key mode | Ephemeral X25519 + ML-KEM-768; both secrets are combined with HKDF over every public value |
+| Header binding | The exact header bytes feed key derivation, so editing the header breaks decryption |
+| Public-key mode | Ephemeral X25519 + ML-KEM-768 (NIST FIPS 203), combined with HKDF |
 | Private key at rest | Argon2id + ChaCha20-Poly1305, file mode `0600` |
-| Hidden metadata | Original file name, type and size live inside the encrypted stream |
-| Output safety | Written to a temp file and renamed into place only after full authentication |
+| Hidden metadata | Original name, type and size live inside the encrypted stream |
 
-Every primitive comes from [`cryptography`](https://cryptography.io) (OpenSSL-backed). BRUXEON contains no hand-written ciphers.
+The CLI uses [`cryptography`](https://cryptography.io) (OpenSSL); the apps use the [`@noble`](https://paulmillr.com/noble/) libraries. No hand-rolled ciphers.
 
 ---
 
-## 🔒 Security notes
+## ⚠️ `> threat_model`
 
 > **Read before trusting it with anything important.**
 
-- **Not independently audited.** The building blocks are standard, but the file format and the hybrid key combiner have not been reviewed by outside cryptographers.
-- **Your passphrase is the weakest link.** Use a long passphrase (four or more random words) or a keyfile.
-- **No sender authentication yet.** Anyone with your public key can create a file that opens for you. Signatures are on the roadmap.
-- **Visible metadata:** an observer can see that a file is BRUXEON-encrypted, which cipher and KDF settings it uses, and roughly how big the content is. The name and type stay hidden.
-- **`--shred` is best-effort.** It cannot reach SSD spare areas, journals, snapshots, backups or cloud-synced copies. Full-disk encryption is the real protection.
-- **Lose the passphrase or private key and the data is gone.** There is no recovery and no backdoor, by design.
-- **Text needs care.** An encrypted block is safe to post publicly, but the plaintext you type in the Text tab stays on screen and may remain in clipboard history until you clear it.
+- **Not independently audited yet.** The building blocks are standard; the file format and hybrid key combiner have not had an outside review.
+- **Your password is the weakest link.** Use four or more random words, or a keyfile.
+- **No sender signatures yet.** Anyone with your public key can make a file that opens for you.
+- **Lose the password or private key and the data is gone.** No recovery, no backdoor, by design.
+- **Visible metadata:** an observer can tell a file is BRUXEON-encrypted and roughly how big it is. The name and type stay hidden.
 
 ---
 
-## 🧪 Development
+## 🗺️ `> roadmap`
 
-```bash
-pip install -e ".[gui,dev]"                  # contributors use a venv as usual
-ruff check . && pytest                       # engine and CLI tests
-BRUXEON_GUI_TEST=1 xvfb-run -a pytest tests/test_gui.py   # drives the real GUI (Linux)
-```
-
-To make a release, push a tag such as `v0.3.0`. The **release** workflow builds standalone executables for Linux (x86_64, arm64), Windows and macOS (Apple Silicon), smoke-tests each one, and attaches them with a `SHA256SUMS.txt` to a GitHub Release.
-
-The suite covers round trips across sizes, formats and both ciphers, keyfiles, wrong credentials, bit-flips in every region, truncation, appended data, chunk reordering, hostile folder archives (`../` and absolute paths), oversized KDF settings in forged headers, overwrite protection, cancellation, the post-quantum mode, the banner and the first-run tour.
-
----
-
-## 🗺️ Roadmap
-
-- [x] **Standalone executables** for Windows, Linux and macOS, with no Python needed
-- [x] **BRUXEON app** for Android, Windows and Linux, compatible with `.bxn` files
+- [x] Standalone CLI executables for Windows, Linux and macOS
+- [x] BRUXEON app for Android, Windows and Linux
+- [x] Text encrypt **and** decrypt in the app
+- [ ] Google Play release
 - [ ] Sender signatures (ML-DSA-65 + Ed25519)
 - [ ] Multiple recipients per file
-- [ ] Drag-and-drop in the desktop app
+
+<details>
+<summary><b>🧪 Development</b></summary>
+
+```bash
+pip install -e ".[gui,dev]" && ruff check . && pytest    # CLI engine + tests
+cd app && npm ci && npm test && npm run build              # cross-platform app
+```
+
+- Push a tag like `v0.3.0` → the **release** workflow builds and smoke-tests the CLI binaries.
+- Push a tag like `app-v1.2.0` → the **app-release** workflow builds the Android APK, Windows installer and Linux AppImage.
+
+</details>
 
 ---
 
-## 👤 Author
+## 📡 `> open_secure_channel`
 
-**Veda Nishanth**: machine learning engineer working on AI, security and applied ML.
+<table>
+<tr>
+<td width="64%" valign="middle">
 
-## 📄 License
+Built by **Veda Nishanth** (*Bruce Lee The Hacker*): ML engineer and ethical hacker building security systems that learn.
 
-MIT © 2026 Veda Nishanth. See [LICENSE](LICENSE).
+Questions, ideas, collaborations or a deeper walkthrough of BRUXEON? Reach out on any channel below.
+
+```yaml
+operator:  Veda Nishanth
+website:   www.bruceleethehacker.in
+open_to:   [collaboration, security_research, feedback]
+```
+
+</td>
+<td width="36%" align="center" valign="middle">
+<img src="assets/logo.png" width="120" alt="BRUXEON"/>
+<br/><sub><code>CHANNEL: ENCRYPTED</code></sub>
+</td>
+</tr>
+</table>
+
+<div align="center">
+
+<a href="https://www.bruceleethehacker.in"><img src="https://img.shields.io/badge/Website-04060b?style=for-the-badge&logo=googlechrome&logoColor=39ff88&labelColor=04060b" alt="Website"/></a>
+<a href="https://bruceleethehacker.in/blogs"><img src="https://img.shields.io/badge/Blog-04060b?style=for-the-badge&logo=rss&logoColor=ffbd2e&labelColor=04060b" alt="Blog"/></a>
+<a href="https://www.linkedin.com/in/veda-nishanth-50a006395"><img src="https://img.shields.io/badge/LinkedIn-04060b?style=for-the-badge&logo=linkedin&logoColor=22d3ee&labelColor=04060b" alt="LinkedIn"/></a>
+<a href="https://www.instagram.com/veda_nishanth_"><img src="https://img.shields.io/badge/Instagram-04060b?style=for-the-badge&logo=instagram&logoColor=ff3b6b&labelColor=04060b" alt="Instagram"/></a>
+<a href="https://github.com/bruceleethehacker"><img src="https://img.shields.io/badge/GitHub-04060b?style=for-the-badge&logo=github&logoColor=a855f7&labelColor=04060b" alt="GitHub"/></a>
+
+<sub>MIT © 2026 Veda Nishanth · see <a href="LICENSE">LICENSE</a></sub>
+
+</div>

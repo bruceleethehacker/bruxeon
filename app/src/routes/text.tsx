@@ -115,6 +115,7 @@ function TextPage() {
             <div className="mt-3 flex gap-2">
               <GhostButton onClick={copy}>{copied ? <Check size={15} className="text-lime" /> : <Copy size={15} />}{copied ? "Copied" : "Copy"}</GhostButton>
               <GhostButton onClick={async () => { if (!(await shareText(output))) copy(); }}><Share2 size={15} />Share</GhostButton>
+              {!incoming && <GhostButton onClick={() => { setInput(output); setOutput(null); job.reset(); }}><Unlock size={15} />Decrypt</GhostButton>}
             </div>
           </Card></div>
         )}

@@ -13,6 +13,46 @@ export function downloadBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+type NativeCapacitor = {
+  isNativePlatform?: () => boolean;
+  Plugins?: {
+    Filesystem?: {
+      writeFile: (options: { path: string; data: string; directory: "CACHE"; recursive: boolean }) => Promise<{ uri: string }>;
+    };
+    Share?: {
+      share: (options: { title: string; url: string; dialogTitle: string }) => Promise<unknown>;
+    };
+  };
+};
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") return reject(new Error("Could not read the encrypted file."));
+      resolve(reader.result.slice(reader.result.indexOf(",") + 1));
+    };
+    reader.onerror = () => reject(reader.error || new Error("Could not read the encrypted file."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Save through Android's native share sheet; ordinary browsers keep using downloads. */
+export async function saveBlob(blob: Blob, name: string): Promise<"download" | "native"> {
+  const capacitor = typeof window !== "undefined" ? (window as unknown as { Capacitor?: NativeCapacitor }).Capacitor : undefined;
+  if (capacitor?.isNativePlatform?.()) {
+    const filesystem = capacitor.Plugins?.Filesystem;
+    const share = capacitor.Plugins?.Share;
+    if (!filesystem || !share) throw new Error("Native file saving is unavailable. Reinstall the latest BRUXEON Android app.");
+    const safeName = name.replace(/[\\/]/g, "_");
+    const written = await filesystem.writeFile({ path: `BRUXEON/${safeName}`, data: await blobToBase64(blob), directory: "CACHE", recursive: true });
+    await share.share({ title: name, url: written.uri, dialogTitle: "Save encrypted file" });
+    return "native";
+  }
+  downloadBlob(blob, name);
+  return "download";
+}
+
 export function canShareFile(blob: Blob, name: string) {
   try { return typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [new File([blob], name)] }); } catch { return false; }
 }

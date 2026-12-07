@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import logo from "@/assets/bruxeon-logo.jpg";
 
 const I = {
   encrypt: <path d="M8 11V8a4 4 0 018 0v3" />,
@@ -19,9 +20,9 @@ const tabs = [
 export function Header({ hud = "X25519 + ML-KEM-768 ready", tone = "ready" }: { hud?: string | undefined; tone?: "ready" | "busy" | undefined }) {
   return (
     <header className="flex items-center justify-between px-5 pb-2 pt-[max(1.25rem,env(safe-area-inset-top))]">
-      <Link to="/about" className="flex items-center gap-2.5" aria-label="About BRUXEON">
-        <span className="h-2.5 w-2.5 rotate-45 bg-cyan shadow-[0_0_12px_var(--cyan)]" />
-        <span className="text-[15px] font-bold tracking-[0.3em]">BRUXEON</span>
+      <Link to="/about" className="flex min-w-0 items-center gap-2" aria-label="About BRUXEON">
+        <img src={logo} alt="BRUXEON logo" className="h-8 w-8 shrink-0 rounded-lg border border-cyan/30 object-cover shadow-[0_0_18px_-4px_var(--cyan)]" />
+        <span className="text-[14px] font-bold tracking-[0.22em]">BRUXEON</span>
       </Link>
       <span className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px]", tone === "busy" ? "border-cyan/40 text-cyan" : "border-lime/30 text-lime")} role="status" aria-live="polite">
         <span className={cn("h-1.5 w-1.5 rounded-full", tone === "busy" ? "animate-pulse bg-cyan" : "bg-lime")} />
