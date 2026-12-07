@@ -8,7 +8,8 @@ Photos · videos · PDFs · audio · archives · source code. Every format, one 
 [![Python](https://img.shields.io/badge/python-3.11%2B-7C4DFF?style=for-the-badge&logo=python&logoColor=white)](#-quick-start)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00E5FF?style=for-the-badge)](LICENSE)
 [![Post-quantum](https://img.shields.io/badge/crypto-post--quantum%20ready-FF2E88?style=for-the-badge)](#-how-it-works)
-[![Tests](https://img.shields.io/badge/tests-pytest-B6FF3B?style=for-the-badge&logo=pytest&logoColor=black)](#-development)
+[![CI](https://img.shields.io/github/actions/workflow/status/bruceleethehacker/bruxeon/ci.yml?branch=main&style=for-the-badge&label=tests&logo=github)](https://github.com/bruceleethehacker/bruxeon/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bruceleethehacker/bruxeon?style=for-the-badge&color=7C4DFF)](https://github.com/bruceleethehacker/bruxeon/releases/latest)
 
 [**Quick start**](#-quick-start) · [**Command line**](#-command-line) · [**Desktop app**](#-desktop-app) · [**How it works**](#-how-it-works) · [**Security notes**](#-security-notes)
 
@@ -31,14 +32,13 @@ Photos · videos · PDFs · audio · archives · source code. Every format, one 
 
 ## 🚀 Quick start
 
-You never create or activate a virtual environment. Pick your system:
+One command installs a single standalone `bruxeon` executable. **No Python, no pip, no virtual environment.**
 
 <details open>
-<summary><b>🐧 Linux / 🍎 macOS</b></summary>
+<summary><b>🐧 Linux / 🍎 macOS (Apple Silicon)</b></summary>
 
 ```bash
-git clone https://github.com/bruceleethehacker/bruxeon && cd bruxeon
-sh install.sh            # add --gui for the desktop app
+curl -fsSL https://raw.githubusercontent.com/bruceleethehacker/bruxeon/main/install.sh | sh
 bruxeon --help
 ```
 
@@ -48,18 +48,24 @@ bruxeon --help
 <summary><b>🪟 Windows (PowerShell)</b></summary>
 
 ```powershell
-git clone https://github.com/bruceleethehacker/bruxeon; cd bruxeon
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # lets this window run the installer
-.\install.ps1 -Gui       # drop -Gui for the command line only
-# open a new PowerShell window, then:
+irm https://raw.githubusercontent.com/bruceleethehacker/bruxeon/main/install.ps1 | iex
+# open a new terminal, then:
 bruxeon --help
 ```
 
 </details>
 
-The installers use [pipx](https://pipx.pypa.io), which keeps BRUXEON in its own hidden environment, so your system Python stays untouched.
+The installers download the right binary for your system from the [latest release](https://github.com/bruceleethehacker/bruxeon/releases/latest), verify its SHA-256 checksum, and put it on your PATH. You can also download the file by hand from the releases page.
 
-> Once published to PyPI: `pipx install bruxeon` or `pipx install "bruxeon[gui]"`.
+<details>
+<summary><b>From source (Intel Macs, other platforms, contributors)</b></summary>
+
+```bash
+pipx install git+https://github.com/bruceleethehacker/bruxeon          # CLI
+pipx install "bruxeon[gui] @ git+https://github.com/bruceleethehacker/bruxeon"   # CLI + Python desktop app
+```
+
+</details>
 
 ---
 
@@ -206,7 +212,7 @@ ruff check . && pytest                       # engine and CLI tests
 BRUXEON_GUI_TEST=1 xvfb-run -a pytest tests/test_gui.py   # drives the real GUI (Linux)
 ```
 
-To build `BRUXEON.exe` and `BRUXEON-GUI.exe`, push a `v*` tag or run the **build-windows** workflow in GitHub Actions. The build runs on a Windows runner, so it cannot be produced on Linux. The executables are attached as workflow artifacts.
+To make a release, push a tag such as `v0.3.0`. The **release** workflow builds standalone executables for Linux (x86_64, arm64), Windows and macOS (Apple Silicon), smoke-tests each one, and attaches them with a `SHA256SUMS.txt` to a GitHub Release.
 
 The suite covers round trips across sizes, formats and both ciphers, keyfiles, wrong credentials, bit-flips in every region, truncation, appended data, chunk reordering, hostile folder archives (`../` and absolute paths), oversized KDF settings in forged headers, overwrite protection, cancellation, the post-quantum mode, the banner and the first-run tour.
 
@@ -214,8 +220,8 @@ The suite covers round trips across sizes, formats and both ciphers, keyfiles, w
 
 ## 🗺️ Roadmap
 
-- [ ] **Windows `.exe`**: build workflow included (`.github/workflows/build-windows.yml`); first run pending
-- [ ] **Android `.apk`**
+- [x] **Standalone executables** for Windows, Linux and macOS, with no Python needed
+- [ ] **BRUXEON app** for Android, iOS, Windows and Linux, compatible with `.bxn` files (in progress)
 - [ ] Sender signatures (ML-DSA-65 + Ed25519)
 - [ ] Multiple recipients per file
 - [ ] Drag-and-drop in the desktop app

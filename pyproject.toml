@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bruxeon"
-version = "0.2.0"
+version = "0.2.1"
 description = "Encrypt and decrypt any file or folder from the terminal or a desktop GUI. Argon2id, AES-256-GCM / ChaCha20-Poly1305, and hybrid post-quantum (X25519 + ML-KEM-768) public-key mode."
 readme = "README.md"
 requires-python = ">=3.11"
