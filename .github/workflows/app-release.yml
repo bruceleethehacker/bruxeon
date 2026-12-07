@@ -1,0 +1,126 @@
+name: Build cross-platform app release
+
+on:
+  push:
+    tags:
+      - "app-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ github.ref_name }}
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Validate and build app
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+          npm run build
+          npx cap sync android
+      - name: Prepare Android signing key
+        working-directory: app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$GITHUB_WORKSPACE/app/android/app/upload-keystore.jks"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KS"
+            { echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"; echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"; echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"; } >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: signing this APK with a one-time key. Add your own keystore secrets for updatable, Play Store-ready builds."
+            PW="$(openssl rand -hex 24)"
+            echo "::add-mask::$PW"
+            keytool -genkeypair -noprompt -keystore "$KS" -storetype PKCS12 -alias bruxeon -keyalg RSA -keysize 4096 -validity 10000 -storepass "$PW" -keypass "$PW" -dname "CN=BRUXEON, O=Veda Nishanth"
+            { echo "ANDROID_KEYSTORE_PASSWORD=$PW"; echo "ANDROID_KEY_ALIAS=bruxeon"; echo "ANDROID_KEY_PASSWORD=$PW"; } >> "$GITHUB_ENV"
+          fi
+          echo "ANDROID_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+      - name: Build signed APK
+        working-directory: app/android
+        run: ./gradlew assembleRelease --no-daemon -PVERSION_CODE="${{ github.run_number }}" -PVERSION_NAME="${RELEASE_TAG#app-v}"
+      - name: Name release package
+        working-directory: app
+        run: cp android/app/build/outputs/apk/release/app-release.apk "BRUXEON-${RELEASE_TAG}-Android.apk"
+      - name: Attach APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          make_latest: false
+          files: app/BRUXEON-*-Android.apk
+
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build installer
+        working-directory: app
+        run: |
+          npm ci
+          npm run dist:win
+      - name: Name release package
+        working-directory: app
+        shell: bash
+        run: mv release/*-Windows-Setup.exe "release/BRUXEON-${RELEASE_TAG}-Windows-Setup.exe"
+      - name: Attach installer to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          make_latest: false
+          files: app/release/BRUXEON-*-Windows-Setup.exe
+
+  linux:
+    name: Linux AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install AppImage build dependency
+        run: sudo apt-get update && sudo apt-get install --yes libfuse2
+      - name: Build AppImage
+        working-directory: app
+        run: |
+          npm ci
+          npm run dist:linux
+      - name: Name release package
+        working-directory: app
+        run: mv release/*-Linux.AppImage "release/BRUXEON-${RELEASE_TAG}-Linux.AppImage"
+      - name: Attach AppImage to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          make_latest: false
+          files: app/release/BRUXEON-*-Linux.AppImage

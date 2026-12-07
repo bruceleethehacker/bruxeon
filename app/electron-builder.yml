@@ -1,0 +1,32 @@
+appId: in.bruceleethehacker.bruxeon
+productName: BRUXEON
+copyright: Copyright © Veda Nishanth
+directories:
+  output: release
+files:
+  - electron/main.cjs
+  - dist/**/*
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: public/icon-512.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: BRUXEON
+  artifactName: ${productName}-${version}-Windows-Setup.${ext}
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+  icon: public/icon-512.png
+  category: Utility;Security;
+  synopsis: On-device post-quantum encryption
+  description: Encrypt files, folders and messages locally with the BRUXEON .bxn format.
+  artifactName: ${productName}-${version}-Linux.${ext}

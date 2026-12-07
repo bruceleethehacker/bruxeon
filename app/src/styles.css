@@ -1,0 +1,128 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+@import "@fontsource/space-grotesk/400.css";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-card: 20px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-deep: var(--deep);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-violet: var(--violet);
+  --color-cyan: var(--cyan);
+  --color-pink: var(--pink);
+  --color-lime: var(--lime);
+  --color-mist: var(--mist);
+  --color-on-holo: var(--on-holo);
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --radius: 0.875rem;
+  --ink: oklch(0.155 0.045 271);
+  --deep: oklch(0.129 0.038 268.4);
+  --panel: oklch(0.205 0.062 270.5);
+  --line: oklch(0.303 0.087 270);
+  --violet: oklch(0.579 0.247 288.2);
+  --cyan: oklch(0.844 0.146 209.3);
+  --pink: oklch(0.662 0.244 1.7);
+  --lime: oklch(0.919 0.224 128.6);
+  --mist: oklch(0.682 0.069 274.9);
+  --on-holo: oklch(0.155 0.045 271);
+  --background: var(--ink);
+  --foreground: oklch(0.946 0.026 276.4);
+  --card: var(--panel);
+  --card-foreground: var(--foreground);
+  --popover: var(--panel);
+  --popover-foreground: var(--foreground);
+  --primary: var(--violet);
+  --primary-foreground: oklch(0.985 0.01 280);
+  --secondary: var(--panel);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--panel);
+  --muted-foreground: var(--mist);
+  --accent: var(--line);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--pink);
+  --destructive-foreground: oklch(0.985 0.01 280);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--cyan);
+  --holo: linear-gradient(100deg, var(--violet), var(--cyan) 40%, var(--pink) 75%, var(--lime));
+  --glow-violet: 0 10px 40px -8px color-mix(in oklab, var(--violet) 70%, transparent);
+}
+
+@utility holo {
+  background-image: var(--holo);
+}
+@utility holo-text {
+  background-image: var(--holo);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+@utility glow-violet {
+  box-shadow: var(--glow-violet);
+}
+
+@keyframes holo-shift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@utility holo-animated {
+  background-image: linear-gradient(100deg, var(--violet), var(--cyan) 20%, var(--pink) 38%, var(--lime) 50%, var(--violet) 62%, var(--cyan) 82%, var(--pink) 100%);
+  background-size: 200% 100%;
+  animation: holo-shift 3s linear infinite;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@utility rise { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html, body { background-color: var(--deep); }
+  body {
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  ::selection { background: color-mix(in oklab, var(--violet) 55%, transparent); }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

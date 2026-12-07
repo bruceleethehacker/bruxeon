@@ -69,6 +69,36 @@ pipx install "bruxeon[gui] @ git+https://github.com/bruceleethehacker/bruxeon"  
 
 ---
 
+## 📱 Cross-platform app downloads
+
+The BRUXEON app encrypts files, folders and text on your device and uses the same `.bxn` format as the CLI. No server sees your files, passwords or keys. Get these packages from the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0).
+
+### Android — install the APK
+
+1. Open the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0) and download **`BRUXEON-app-v…-Android.apk`**.
+2. Open the downloaded APK. If Android asks, allow your browser or file manager to **install unknown apps**, then install BRUXEON.
+3. The app is bundled for offline use. Play Protect or Android may warn about apps installed outside Google Play; verify that the APK came from this repository's Releases page.
+
+### Windows — install the EXE
+
+1. Open the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0) and download **`BRUXEON-app-v…-Windows-Setup.exe`**.
+2. Run the installer and choose the installation folder and shortcuts.
+3. Until the app is code-signed, Windows SmartScreen may show **Windows protected your PC**. Check the publisher and source carefully; choose **More info → Run anyway** only if you downloaded the installer here.
+
+### Linux — install the AppImage
+
+1. Open the [app release](https://github.com/bruceleethehacker/bruxeon/releases/tag/app-v1.0.0) and download **`BRUXEON-app-v…-Linux.AppImage`**.
+2. Make it executable and run it:
+
+```bash
+chmod +x BRUXEON-app-v*-Linux.AppImage
+./BRUXEON-app-v*-Linux.AppImage
+```
+
+AppImage is self-contained and needs no system installation. The package targets x86_64 Linux.
+
+---
+
 ## 💻 Command line
 
 ```bash
@@ -221,7 +251,7 @@ The suite covers round trips across sizes, formats and both ciphers, keyfiles, w
 ## 🗺️ Roadmap
 
 - [x] **Standalone executables** for Windows, Linux and macOS, with no Python needed
-- [ ] **BRUXEON app** for Android, iOS, Windows and Linux, compatible with `.bxn` files (in progress)
+- [x] **BRUXEON app** for Android, Windows and Linux, compatible with `.bxn` files
 - [ ] Sender signatures (ML-DSA-65 + Ed25519)
 - [ ] Multiple recipients per file
 - [ ] Drag-and-drop in the desktop app
